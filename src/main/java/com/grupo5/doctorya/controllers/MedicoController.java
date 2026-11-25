@@ -1,5 +1,6 @@
 package com.grupo5.doctorya.controllers;
 
+import com.grupo5.doctorya.entities.Especialidad;
 import com.grupo5.doctorya.entities.Medico;
 import com.grupo5.doctorya.services.IMedicoService;
 import lombok.RequiredArgsConstructor;
@@ -17,8 +18,11 @@ public class MedicoController {
     private final IMedicoService medicoService;
 
     @GetMapping
-    public List<Medico> findAll() {
-        return medicoService.findAll();
+    public List<Medico> findAll(@RequestParam(required = false) Integer especialidadId) {
+        if (especialidadId == null) {
+            return medicoService.findAll();
+        }
+        return medicoService.findByEspecialidadId(especialidadId);
     }
 
     @GetMapping("/{id}")
@@ -51,5 +55,23 @@ public class MedicoController {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(medicoActualizado);
+    }
+
+    @GetMapping("/{id}/especialidades")
+    public ResponseEntity<List<Especialidad>> findEspecialidades(@PathVariable Integer id) {
+        List<Especialidad> especialidades = medicoService.findEspecialidades(id);
+        if (especialidades == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(especialidades);
+    }
+
+    @PostMapping("/{id}/especialidades")
+    public ResponseEntity<List<Especialidad>> asignarEspecialidades(@PathVariable Integer id, @RequestBody List<Integer> especialidadIds) {
+        List<Especialidad> especialidades = medicoService.asignarEspecialidades(id, especialidadIds);
+        if (especialidades == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(especialidades);
     }
 }

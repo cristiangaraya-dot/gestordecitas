@@ -1,6 +1,10 @@
 package com.grupo5.doctorya.services.impl;
 
+import com.grupo5.doctorya.entities.Especialidad;
 import com.grupo5.doctorya.entities.Medico;
+import com.grupo5.doctorya.entities.MedicoEspecialidad;
+import com.grupo5.doctorya.repositories.IEspecialidadRepository;
+import com.grupo5.doctorya.repositories.IMedicoEspecialidadRepository;
 import com.grupo5.doctorya.repositories.IMedicoRepository;
 import com.grupo5.doctorya.services.IMedicoService;
 import lombok.RequiredArgsConstructor;
@@ -8,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -17,10 +22,21 @@ public class MedicoServiceImpl implements IMedicoService {
     private static final List<String> TIPOS_DOCUMENTO = List.of("CC", "TI", "CE", "PA");
 
     private final IMedicoRepository medicoRepository;
+    private final IEspecialidadRepository especialidadRepository;
+    private final IMedicoEspecialidadRepository medicoEspecialidadRepository;
 
     @Override
     public List<Medico> findAll() {
         return medicoRepository.findAll();
+    }
+
+    @Override
+    public List<Medico> findByEspecialidadId(Integer especialidadId) {
+        List<Integer> medicoIds = new ArrayList<>();
+        for (MedicoEspecialidad medicoEspecialidad : medicoEspecialidadRepository.findByEspecialidadId(especialidadId)) {
+            medicoIds.add(medicoEspecialidad.getMedicoId());
+        }
+        return medicoRepository.findAllById(medicoIds);
     }
 
     @Override
@@ -100,6 +116,42 @@ public class MedicoServiceImpl implements IMedicoService {
             medicoDb.setCelular(medico.getCelular());
         }
         return medicoRepository.save(medicoDb);
+    }
+
+    @Override
+    public List<Especialidad> findEspecialidades(Integer id) {
+        if (findById(id) == null) {
+            return null;
+        }
+        List<Integer> especialidadIds = new ArrayList<>();
+        for (MedicoEspecialidad medicoEspecialidad : medicoEspecialidadRepository.findByMedicoId(id)) {
+            especialidadIds.add(medicoEspecialidad.getEspecialidadId());
+        }
+        return especialidadRepository.findAllById(especialidadIds);
+    }
+
+    @Override
+    public List<Especialidad> asignarEspecialidades(Integer id, List<Integer> especialidadIds) {
+        if (especialidadIds == null || especialidadIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La lista de especialidades no puede estar vacía");
+        }
+        if (especialidadIds.contains(null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La lista de especialidades no puede tener valores vacíos");
+        }
+        if (findById(id) == null) {
+            return null;
+        }
+        for (Integer especialidadId : especialidadIds) {
+            if (!especialidadRepository.existsById(especialidadId)) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "La especialidad " + especialidadId + " no existe");
+            }
+        }
+        for (Integer especialidadId : especialidadIds) {
+            if (!medicoEspecialidadRepository.existsByMedicoIdAndEspecialidadId(id, especialidadId)) {
+                medicoEspecialidadRepository.save(new MedicoEspecialidad(null, id, especialidadId));
+            }
+        }
+        return findEspecialidades(id);
     }
 
     private void validarCampos(Medico medico) {

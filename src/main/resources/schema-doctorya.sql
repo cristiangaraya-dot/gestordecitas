@@ -21,3 +21,23 @@ CREATE TABLE IF NOT EXISTS medicos (
     correo VARCHAR(100) NOT NULL,
     celular VARCHAR(20) NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS especialidades (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL UNIQUE
+);
+
+INSERT IGNORE INTO especialidades (nombre) VALUES
+('Medicina general'),
+('Pediatría'),
+('Cardiología'),
+('Dermatología');
+
+CREATE TABLE IF NOT EXISTS medico_especialidad (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    medico_id INT NOT NULL,
+    especialidad_id INT NOT NULL,
+    UNIQUE (medico_id, especialidad_id),
+    FOREIGN KEY (medico_id) REFERENCES medicos(id),
+    FOREIGN KEY (especialidad_id) REFERENCES especialidades(id)
+);
