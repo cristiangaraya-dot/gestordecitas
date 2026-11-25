@@ -50,3 +50,17 @@ CREATE TABLE IF NOT EXISTS horarios (
     hora_fin TIME NOT NULL,
     FOREIGN KEY (medico_id) REFERENCES medicos(id)
 );
+
+CREATE TABLE IF NOT EXISTS citas (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    paciente_id INT NOT NULL,
+    medico_id INT NOT NULL,
+    especialidad_id INT NOT NULL,
+    fecha DATE NOT NULL,
+    hora TIME NOT NULL,
+    estado VARCHAR(20) NOT NULL,
+    UNIQUE (medico_id, fecha, hora),
+    FOREIGN KEY (paciente_id) REFERENCES pacientes(id),
+    FOREIGN KEY (medico_id) REFERENCES medicos(id),
+    FOREIGN KEY (especialidad_id) REFERENCES especialidades(id)
+);

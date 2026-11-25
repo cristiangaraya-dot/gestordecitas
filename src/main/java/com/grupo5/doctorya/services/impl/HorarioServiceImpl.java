@@ -1,6 +1,8 @@
 package com.grupo5.doctorya.services.impl;
 
+import com.grupo5.doctorya.entities.Cita;
 import com.grupo5.doctorya.entities.Horario;
+import com.grupo5.doctorya.repositories.ICitaRepository;
 import com.grupo5.doctorya.repositories.IHorarioRepository;
 import com.grupo5.doctorya.repositories.IMedicoRepository;
 import com.grupo5.doctorya.services.IHorarioService;
@@ -9,6 +11,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -20,6 +24,7 @@ public class HorarioServiceImpl implements IHorarioService {
 
     private final IHorarioRepository horarioRepository;
     private final IMedicoRepository medicoRepository;
+    private final ICitaRepository citaRepository;
 
     @Override
     public List<Horario> findAll() {
@@ -54,6 +59,7 @@ public class HorarioServiceImpl implements IHorarioService {
         if (horarioDb == null) {
             return null;
         }
+        validarSinCitas(horarioDb);
         if (horarioRepository.existsByMedicoIdAndDiaSemanaAndHoraInicioLessThanAndHoraFinGreaterThanAndIdNot(
                 horario.getMedicoId(), horario.getDiaSemana(), horario.getHoraFin(), horario.getHoraInicio(), id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La franja se solapa con otro horario del médico");
@@ -67,7 +73,24 @@ public class HorarioServiceImpl implements IHorarioService {
 
     @Override
     public void deleteById(Integer id) {
+        Horario horarioDb = findById(id);
+        if (horarioDb != null) {
+            validarSinCitas(horarioDb);
+        }
         horarioRepository.deleteById(id);
+    }
+
+    private void validarSinCitas(Horario horario) {
+        for (Cita cita : citaRepository.findByMedicoIdAndEstadoAndFechaGreaterThanEqual(horario.getMedicoId(), "AGENDADA", LocalDate.now())) {
+            String dia = DIAS_SEMANA.get(cita.getFecha().getDayOfWeek().getValue() - 1);
+            boolean dentroDeFranja = dia.equals(horario.getDiaSemana())
+                    && !cita.getHora().isBefore(horario.getHoraInicio())
+                    && cita.getHora().isBefore(horario.getHoraFin());
+            boolean esFutura = LocalDateTime.of(cita.getFecha(), cita.getHora()).isAfter(LocalDateTime.now());
+            if (dentroDeFranja && esFutura) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "El horario tiene citas agendadas");
+            }
+        }
     }
 
     private void validarCampos(Horario horario) {
